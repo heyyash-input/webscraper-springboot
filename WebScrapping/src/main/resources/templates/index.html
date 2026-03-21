@@ -1,116 +1,668 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Web Content Extractor</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebScraper — Strike</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  <!-- Bootstrap -->
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    :root {
+      --black:   #0a0a0a;
+      --black2:  #141414;
+      --black3:  #1e1e1e;
+      --yellow:  #f5e642;
+      --yellow2: #ffe000;
+      --white:   #f5f5f0;
+      --muted:   #888880;
+      --border:  #2a2a2a;
+      --r: 6px;
+    }
 
-  <!-- Bootstrap Icons -->
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    html { scroll-behavior: smooth; }
 
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="/css/style.css">
+    body {
+      font-family: 'Barlow', sans-serif;
+      background: var(--black);
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* diagonal stripe pattern on bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 40px,
+        rgba(245,230,66,0.015) 40px,
+        rgba(245,230,66,0.015) 41px
+      );
+    }
+
+    /* ── top accent bar ── */
+    .topbar {
+      height: 4px;
+      background: var(--yellow);
+    }
+
+    /* ── nav ── */
+    nav {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 48px;
+      border-bottom: 1px solid var(--border);
+      background: var(--black2);
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+
+    .brand-mark {
+      width: 38px; height: 38px;
+      background: var(--yellow);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Bebas Neue', cursive;
+      font-size: 22px; color: var(--black);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 26px; letter-spacing: 2px; color: var(--white);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 20px; }
+
+    .nav-pill {
+      font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--yellow); border: 1px solid var(--yellow);
+      padding: 5px 14px;
+      font-weight: 600;
+    }
+
+    .nav-credit { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .nav-credit span { color: var(--yellow); font-weight: 700; }
+
+    /* ── hero ── */
+    .hero {
+      position: relative; z-index: 1;
+      padding: 90px 48px 70px;
+      max-width: 1100px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 40px;
+    }
+
+    .hero-left {}
+
+    .hero-tag {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--black);
+      font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+      padding: 6px 14px;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-family: 'Bebas Neue', cursive;
+      font-size: clamp(60px, 9vw, 110px);
+      line-height: 0.95;
+      letter-spacing: 2px;
+      color: var(--white);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 .hl { color: var(--yellow); }
+
+    .hero p {
+      font-size: 16px; color: var(--muted);
+      max-width: 480px; line-height: 1.75; font-weight: 400;
+    }
+
+    .hero-counter {
+      text-align: right;
+    }
+
+    .hero-counter .big {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 100px; line-height: 1;
+      color: var(--border);
+      display: block;
+    }
+
+    .hero-counter .label {
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── divider ── */
+    .divider {
+      position: relative; z-index: 1;
+      height: 1px; background: var(--border);
+      max-width: 1100px; margin: 0 auto;
+    }
+
+    .divider::after {
+      content: '';
+      position: absolute; left: 0; top: -1px;
+      width: 80px; height: 3px;
+      background: var(--yellow);
+    }
+
+    /* ── search ── */
+    .search-section {
+      position: relative; z-index: 1;
+      max-width: 1100px; margin: 0 auto;
+      padding: 48px 48px 0;
+    }
+
+    .search-label {
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 12px; font-weight: 600;
+    }
+
+    .search-bar {
+      display: flex; gap: 0;
+      border: 1px solid var(--border);
+      background: var(--black2);
+      transition: border-color .2s;
+    }
+
+    .search-bar:focus-within {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 2px rgba(245,230,66,0.1);
+    }
+
+    .search-prefix {
+      padding: 18px 20px;
+      font-size: 13px; color: var(--yellow);
+      border-right: 1px solid var(--border);
+      font-family: 'Barlow', sans-serif;
+      font-weight: 600; letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .search-bar input {
+      flex: 1; padding: 18px 20px;
+      background: none; border: none; outline: none;
+      font-family: 'Barlow', sans-serif;
+      font-size: 15px; color: var(--white);
+    }
+
+    .search-bar input::placeholder { color: #444; }
+
+    .btn-main {
+      padding: 18px 36px;
+      background: var(--yellow); color: var(--black);
+      border: none; cursor: pointer;
+      font-family: 'Bebas Neue', cursive;
+      font-size: 20px; letter-spacing: 2px;
+      transition: background .15s, transform .1s;
+      white-space: nowrap;
+    }
+
+    .btn-main:hover { background: var(--yellow2); }
+    .btn-main:active { transform: scale(.98); }
+    .btn-main:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+    /* ── error ── */
+    .error-wrap {
+      max-width: 1100px; margin: 0 auto;
+      padding: 16px 48px 0;
+    }
+
+    .error-inner {
+      border: 1px solid #ff4d4d;
+      background: rgba(255,77,77,0.06);
+      padding: 14px 18px;
+      font-size: 14px; color: #ff6b6b;
+      font-weight: 500;
+    }
+
+    .error-wrap.d-none { display: none; }
+
+    /* ── loader ── */
+    .loader {
+      position: relative; z-index: 1;
+      max-width: 1100px; margin: 0 auto;
+      padding: 48px 48px 0; text-align: left;
+    }
+
+    .loader.d-none { display: none; }
+
+    .loader-track {
+      width: 100%; height: 3px;
+      background: var(--border); margin-bottom: 14px; overflow: hidden;
+    }
+
+    .loader-track::after {
+      content: ''; display: block; height: 100%;
+      background: var(--yellow); width: 35%;
+      animation: run 1s ease-in-out infinite;
+    }
+
+    @keyframes run { 0%{transform:translateX(-100%)} 100%{transform:translateX(380%)} }
+
+    .loader p {
+      font-size: 13px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* ── results ── */
+    #results {
+      position: relative; z-index: 1;
+      max-width: 1100px; margin: 0 auto;
+      padding: 0 48px 80px;
+      animation: fadeUp .35s ease;
+    }
+
+    #results.d-none { display: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* page info bar */
+    .page-bar {
+      display: flex; align-items: stretch; gap: 0;
+      border: 1px solid var(--border);
+      margin: 40px 0 32px; overflow: hidden;
+    }
+
+    .page-bar-accent {
+      width: 6px; background: var(--yellow); flex-shrink: 0;
+    }
+
+    .page-bar-content {
+      padding: 16px 20px; flex: 1; background: var(--black2);
+    }
+
+    .pbc-label {
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 4px;
+    }
+
+    .pbc-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 20px; letter-spacing: 1px; color: var(--white);
+    }
+
+    /* stats */
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1px; background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+
+    .stat {
+      background: var(--black2); padding: 28px 24px; text-align: center;
+      transition: background .2s;
+    }
+
+    .stat:hover { background: var(--black3); }
+
+    .stat-n {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 58px; line-height: 1;
+      color: var(--yellow);
+      display: block; margin-bottom: 6px;
+      text-shadow: 0 0 30px rgba(245,230,66,0.2);
+    }
+
+    .stat-l {
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted); font-weight: 600;
+    }
+
+    /* sections */
+    .section { margin-bottom: 48px; }
+
+    .sec-head {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 20px; padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .sec-head::after {
+      content: ''; position: absolute;
+      bottom: -1px; left: 0;
+      width: 40px; height: 2px;
+      background: var(--yellow);
+    }
+
+    .sec-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 28px; letter-spacing: 2px; color: var(--white);
+    }
+
+    .sec-count {
+      font-size: 12px; color: var(--black);
+      background: var(--yellow);
+      padding: 3px 10px; font-weight: 700; letter-spacing: 1px;
+    }
+
+    /* image grid */
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 6px;
+    }
+
+    .img-tile {
+      aspect-ratio: 1; overflow: hidden;
+      background: var(--black3);
+      border: 1px solid var(--border);
+      cursor: pointer; position: relative;
+      transition: border-color .2s;
+    }
+
+    .img-tile:hover { border-color: var(--yellow); }
+
+    .img-tile img {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+      filter: grayscale(30%);
+      transition: filter .25s, transform .25s;
+    }
+
+    .img-tile:hover img { filter: grayscale(0%); transform: scale(1.06); }
+
+    .img-tile .ov {
+      position: absolute; inset: 0;
+      background: rgba(245,230,66,0.88);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity .2s;
+      font-size: 22px; color: var(--black); font-weight: 700;
+    }
+
+    .img-tile:hover .ov { opacity: 1; }
+
+    /* links */
+    .links-panel {
+      border: 1px solid var(--border);
+      background: var(--black2);
+      max-height: 320px; overflow-y: auto;
+    }
+
+    .links-panel::-webkit-scrollbar { width: 3px; }
+    .links-panel::-webkit-scrollbar-thumb { background: var(--yellow); }
+
+    .link-row {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+    }
+
+    .link-row:last-child { border-bottom: none; }
+    .link-row:hover { background: rgba(245,230,66,0.04); }
+
+    .link-num {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 16px; color: var(--yellow); min-width: 28px;
+    }
+
+    .link-row a {
+      font-size: 13px; color: var(--muted);
+      text-decoration: none; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+      transition: color .15s;
+    }
+
+    .link-row:hover a { color: var(--yellow); }
+
+    /* videos */
+    .vid-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 8px;
+    }
+
+    .vid-card {
+      border: 1px solid var(--border);
+      background: var(--black2);
+      transition: border-color .2s;
+    }
+
+    .vid-card:hover { border-color: var(--yellow); }
+    .vid-card video { width: 100%; display: block; }
+
+    /* empty */
+    .empty {
+      border: 1px dashed var(--border);
+      padding: 36px; text-align: center;
+      color: var(--muted); font-size: 14px;
+    }
+
+    /* footer */
+    footer {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 48px;
+      border-top: 1px solid var(--border);
+      background: var(--black2);
+      font-size: 13px; color: var(--muted);
+    }
+
+    footer .ft-left {
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    footer .ft-dot { width: 6px; height: 6px; background: var(--yellow); }
+
+    footer strong { color: var(--yellow); font-weight: 700; }
+
+    /* responsive */
+    @media (max-width: 700px) {
+      nav { padding: 16px 20px; }
+      .hero { grid-template-columns: 1fr; padding: 52px 20px 40px; }
+      .hero-counter { display: none; }
+      .search-section, .error-wrap, .loader, #results { padding-left: 20px; padding-right: 20px; }
+      .stats { grid-template-columns: repeat(3,1fr); }
+      footer { flex-direction: column; gap: 8px; padding: 16px 20px; text-align: center; }
+    }
+  </style>
 </head>
-
 <body>
 
-<!-- NAVBAR -->
-<nav class="navbar navbar-dark bg-primary shadow-sm">
-  <div class="container">
-    <a class="navbar-brand d-flex align-items-center" href="#">
-      <img src="/images/logo.png" width="40" class="me-2">
-      <span class="logo-text">WebScraper</span>
-    </a>
+<div class="topbar"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="brand" href="#">
+    <div class="brand-mark">WS</div>
+    <span class="brand-name">WebScraper</span>
+  </a>
+  <div class="nav-right">
+<!--    <span class="nav-credit">by <span>Yash Patil</span></span>-->
+    <span class="nav-pill">Beta v1.0</span>
   </div>
 </nav>
 
-<!-- MAIN CONTENT -->
-<div class="container mt-5">
-  <div class="content-box">
-
-    <h2 class="text-center mb-4 text-primary">Web Content Extractor</h2>
-
-    <input type="text" id="urlInput" class="form-control"
-           placeholder="Enter website URL">
-
-    <button onclick="scrape()" class="btn btn-primary w-100 mt-3">
-      Scrape Website
-    </button>
-
-    <hr class="mt-4">
-
-    <h4>Images</h4>
-    <div id="images" class="d-flex flex-wrap"></div>
-
-    <h4 class="mt-4">Links</h4>
-    <div id="links"></div>
-
-    <h4 class="mt-4">Videos</h4>
-    <div id="videos"></div>
-
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">Web Content Extractor</div>
+    <h1>Extract <span class="hl">Any</span><br>Content,<br>Any Page.</h1>
+    <p>Paste a public URL and pull every image, link, and video off the page — instantly, no setup, no login.</p>
+  </div>
+  <div class="hero-counter">
+    <span class="big">01</span>
+    <span class="label">Tool. All you need.</span>
   </div>
 </div>
 
-<!-- FOOTER -->
-<footer class="ultimate-footer mt-5">
-  <div class="container py-5">
+<div class="divider"></div>
 
-    <div class="row gy-4 text-center text-md-start">
-
-      <div class="col-md-4">
-        <h4 class="uf-title">WebScraper ✨</h4>
-        <p class="uf-text">
-          A smart web content extractor built for learning and building.
-        </p>
-      </div>
-
-      <div class="col-md-2">
-        <h6 class="uf-heading">Explore</h6>
-        <ul class="uf-links">
-          <li><a href="#">Home</a></li>
-          <li><a href="#">Features</a></li>
-          <li><a href="#">Docs</a></li>
-        </ul>
-      </div>
-
-      <div class="col-md-2">
-        <h6 class="uf-heading">Extras</h6>
-        <ul class="uf-links">
-          <li><a href="#">API</a></li>
-          <li><a href="#">Use Cases</a></li>
-          <li><a href="#">Support</a></li>
-        </ul>
-      </div>
-
-      <div class="col-md-4 text-center text-md-end">
-        <h6 class="uf-heading">Let’s Connect</h6>
-
-        <div class="uf-social">
-          <a href="https://www.linkedin.com/in/yash-patil-026aab28b"
-             target="_blank"
-             class="linkedin-link">
-            <i class="bi bi-linkedin"></i>
-            <span class="linkedin-text">Connect with me</span>
-          </a>
-        </div>
-      </div>
-
-    </div>
-
-    <hr class="uf-divider">
-
-    <div class="text-center uf-bottom">
-      Built with 💙 by Yash · 2026
-    </div>
-
+<!-- SEARCH -->
+<div class="search-section">
+  <div class="search-label">Target URL</div>
+  <div class="search-bar">
+    <span class="search-prefix">https://</span>
+    <input
+            type="text"
+            id="urlInput"
+            placeholder="books.toscrape.com"
+            onkeydown="if(event.key==='Enter') scrape()"
+    >
+    <button class="btn-main" id="scrapeBtn" onclick="scrape()">SCRAPE</button>
   </div>
+</div>
+
+<!-- ERROR -->
+<div class="error-wrap d-none" id="errorBox">
+  <div class="error-inner" id="errorMsg"></div>
+</div>
+
+<!-- LOADER -->
+<div class="loader d-none" id="loadingBox">
+  <div class="loader-track"></div>
+  <p>Fetching target &mdash; stand by...</p>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="d-none">
+
+  <div class="page-bar">
+    <div class="page-bar-accent"></div>
+    <div class="page-bar-content">
+      <div class="pbc-label">Scraped page</div>
+      <div class="pbc-title" id="pageTitle">—</div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-n" id="si">0</span>
+      <span class="stat-l">Images</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n" id="sl">0</span>
+      <span class="stat-l">Links</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n" id="sv">0</span>
+      <span class="stat-l">Videos</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head">
+      <h2 class="sec-title">Images</h2>
+      <span class="sec-count" id="ic">0</span>
+    </div>
+    <div id="imagesContainer"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head">
+      <h2 class="sec-title">Links</h2>
+      <span class="sec-count" id="lc">0</span>
+    </div>
+    <div id="linksContainer"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head">
+      <h2 class="sec-title">Videos</h2>
+      <span class="sec-count" id="vc">0</span>
+    </div>
+    <div id="videosContainer"></div>
+  </div>
+
+</div>
+
+<!-- FOOTER-->
+<footer>
+  <div class="ft-left">
+    <div class="ft-dot"></div>
+    <span>Designed &amp; developed by <strong>Yash Patil</strong></span>
+  </div>
+  <span>&copy; 2026 WebScraper</span>
 </footer>
 
-<!-- JS -->
-<script src="/js/app.js"></script>
+<script>
+  function scrape() {
+    let raw = document.getElementById("urlInput").value.trim();
+    if (!raw) { showError("Please enter a URL."); return; }
+
+    // auto-prepend https:// if missing
+    let url = raw.startsWith("http://") || raw.startsWith("https://") ? raw : "https://" + raw;
+
+    setLoading(true);
+    clearResults();
+
+    fetch(`/api/scrape?url=${encodeURIComponent(url)}`)
+      .then(r => {
+        if (!r.ok) return r.json().then(e => { throw new Error(e.error); });
+        return r.json();
+      })
+      .then(data => { setLoading(false); render(data); })
+      .catch(err => { setLoading(false); showError(err.message || "Something went wrong."); });
+  }
+
+  function render(data) {
+    const imgs = data.images || [], lnks = data.links || [], vids = data.video || [];
+
+    document.getElementById("pageTitle").textContent = data.title || "Unknown Page";
+    document.getElementById("si").textContent = imgs.length;
+    document.getElementById("sl").textContent = lnks.length;
+    document.getElementById("sv").textContent = vids.length;
+    document.getElementById("ic").textContent = imgs.length;
+    document.getElementById("lc").textContent = lnks.length;
+    document.getElementById("vc").textContent = vids.length;
+
+    document.getElementById("imagesContainer").innerHTML = imgs.length
+      ? `<div class="img-grid">${imgs.map(s =>
+          `<div class="img-tile" onclick="window.open('${esc(s)}','_blank')">
+             <img src="${esc(s)}" loading="lazy" onerror="this.closest('.img-tile').style.display='none'">
+             <div class="ov">↗</div>
+           </div>`).join("")}</div>`
+      : `<div class="empty">No images found on this page.</div>`;
+
+    document.getElementById("linksContainer").innerHTML = lnks.length
+      ? `<div class="links-panel">${lnks.map((h, i) =>
+          `<div class="link-row">
+             <span class="link-num">${String(i + 1).padStart(2, "0")}</span>
+             <a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(h)}</a>
+           </div>`).join("")}</div>`
+      : `<div class="empty">No links found on this page.</div>`;
+
+    document.getElementById("videosContainer").innerHTML = vids.length
+      ? `<div class="vid-grid">${vids.map(v =>
+          `<div class="vid-card"><video src="${esc(v)}" controls></video></div>`).join("")}</div>`
+      : `<div class="empty">No videos found on this page.</div>`;
+
+    document.getElementById("results").classList.remove("d-none");
+    document.getElementById("results").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function setLoading(on) {
+    document.getElementById("loadingBox").classList.toggle("d-none", !on);
+    document.getElementById("scrapeBtn").disabled = on;
+    document.getElementById("scrapeBtn").textContent = on ? "LOADING..." : "SCRAPE";
+    if (on) document.getElementById("errorBox").classList.add("d-none");
+  }
+
+  function showError(msg) {
+    document.getElementById("errorMsg").textContent = msg;
+    document.getElementById("errorBox").classList.remove("d-none");
+  }
+
+  function clearResults() {
+    document.getElementById("results").classList.add("d-none");
+    document.getElementById("errorBox").classList.add("d-none");
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+</script>
 
 </body>
 </html>
